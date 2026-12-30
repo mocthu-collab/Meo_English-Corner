@@ -1,0 +1,28 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Góc luyện tiếng Anh ♡</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header><img src="logo.webp" alt=""><div><strong>Góc luyện tiếng Anh ♡</strong><small>MÈO SPEAK • ENGLISH ONLINE</small></div><span>● &nbsp; Online</span></header>
+<section>
+<h1>Luyện nói theo giọng mẫu</h1>
+<p>Nghe một câu, đọc theo rồi nghe lại giọng mình.</p>
+<details id="edit"><summary>Nhập văn bản &amp; tạo MP3</summary>
+<textarea id="input" maxlength="1200" aria-label="Văn bản tiếng Anh">Every challenge is part of the learning process, and persistence turns effort into progress.</textarea><button id="speak">Nghe bằng trình duyệt</button> <button id="quiet">Dừng</button><p>Giọng máy tùy thiết bị, có thể dùng mạng. Không phải Edge-TTS, không tạo MP3 hay tô từ.</p>
+<p>Chỉ nhập nội dung công khai. Tạo MP3 gửi chữ qua máy chủ riêng tới Microsoft. Chỉ nhập khóa tại địa chỉ tin cậy.</p>
+<input id="url" type="url" placeholder="https://example.org/tts" aria-label="Máy chủ">
+<input id="key" type="password" placeholder="Khóa riêng" autocomplete="off">
+<button id="make">Tạo MP3</button>
+</details>
+<div class="row"><label>Giọng Edge cho bài mới<select id="voice"><option value="Jenny">Jenny · Mỹ · Nữ</option><option value="Guy">Guy · Mỹ · Nam</option></select></label>
+<label>Tốc độ nghe<select id="speed"><option>0.6</option><option>0.8</option><option selected>1</option><option>1.2</option></select></label>
+<button id="demo">Bài mẫu</button><button id="open">↑ Mở bài</button><input hidden type="file" id="file" accept=".json"></div>
+<article><small id="source">BÀI ĐỌC</small><div id="words"></div>
+<div id="ipa"></div>
+<audio id="model" controls preload="auto"></audio>
+<div class="row"><button id="sentence">↺ Lặp câu</button><a id="download" download="Mau.mp3">↓ MP3</a><a id="save" download="Bai.json">↓ Lưu bài</a></div>
+<p>Chạm từ để nghe lại • IPA Mỹ tham khảo từ CMUdict, chưa xác minh, lược trọng âm.</p></article>
+<p id="msg" role="status"></p>
+<div class="rec"><div><h2>Bản thu của mình</h2><p>Chỉ trên thiết bị này • Không chấm điểm</p></div><button id="record">● &nbsp; Thu âm</button></div>
+<audio id="own" controls hidden></audio><p id="mic" role="status"></p>
+</section></main>
+<script src="app.js"></script></html>
