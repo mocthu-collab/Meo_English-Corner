@@ -69,13 +69,13 @@ function load(data){
  const name=({af_heart:'Heart',am_michael:'Michael'})[voice]||voice
  $('source').textContent=(kokoro?'Kokoro · trên thiết bị':data.source==='Azure Speech'?'Azure Speech':'Edge-TTS')+' · '+name
  $('timingNote').textContent=kokoro?(data.timing==='estimated-mixed'?'Mốc dự đoán theo từ/cụm; một số đoạn chỉ theo cụm':'Mốc theo từ dự đoán từ thời lượng âm vị của Kokoro'):'Chạm từ để nghe lại'
- msg.textContent='';lesson=data;$('oldMessage').hidden=true; $('draft').value=text;$('preview').replaceChildren();$('player').hidden=$('rateBox').hidden=$('prepare').disabled=false; $('film').textContent=text; $('mpstatus').textContent=''; showTab(0)
+ msg.textContent='';lesson=data;$('oldMessage').hidden=true; $('draft').value=text;$('preview').replaceChildren();$('player').hidden=$('rateBox').hidden=false; $('mpstatus').textContent=''; updateFilmLesson(name); showTab(0)
 }
-async function run(fn){
+async function run(fn,tab=0){
  const id=++request
  msg.textContent=$('mpstatus').textContent='Đang tải …'
- try{const data=await fn();if(id===request)load(data)}
- catch(e){if(id===request)msg.textContent=$('mpstatus').textContent=/^(HTTP|Cần|URL|Máy chủ)/.test(e.message)?e.message:'Kiểm tra tệp JSON hoặc URL, mạng và cấu hình máy chủ.'}
+ try{const data=await fn();if(id===request){load(data);if(tab!==0)showTab(tab)}}
+ catch(e){if(id===request){msg.textContent=$('mpstatus').textContent='Không mở được bài đã lưu. Hãy chọn đúng tệp JSON của app.';if(tab===3)$('filmStatus').textContent=msg.textContent}}
 }
 
 $('open').onclick=()=>$('file').click()
@@ -92,7 +92,7 @@ function generate(text,voice,rate){
    worker.onerror=()=>{const p=pending;pending=null;resetWorker();p?.reject(Error('Thiết bị chưa chạy được Kokoro. Thử trình duyệt khác hoặc máy tính.'))};
    worker.onmessage=e=>{
     const d=e.data;
-    if(d.type==='progress'){msg.textContent=$('mpstatus').textContent=d.message;return}
+    if(d.type==='progress'){const notice=d.message.replace(/model/gi,'giọng đọc').replace(' (~18 MB)','').replace(' trên thiết bị','').replace('Kokoro','giọng đọc');msg.textContent=$('mpstatus').textContent=notice;return}
     const p=pending;pending=null;
     if(d.type==='result')p?.resolve(d.data);
     else if(d.type==='error')p?.reject(Error(d.message));
@@ -103,18 +103,91 @@ function generate(text,voice,rate){
  });
 }
 $('cancel').onclick=()=>{const p=pending;pending=null;resetWorker();p?.reject(Error('Đã hủy tạo âm thanh.'))};
-$('make').onclick=()=>{
+async function createLesson(forVideo=false){
  const text=$('input').value;
  if(!text.trim()){msg.textContent=$('mpstatus').textContent='Cần nhập văn bản tiếng Anh.';return}
  const voice=$('voice').value,rate=+$('rate').value;
- $('make').disabled=true;$('cancel').hidden=false;
+ $('make').disabled=$('makeWithVideo').disabled=true;$('cancel').hidden=false;
  const id=++request;
- msg.textContent=$('mpstatus').textContent='Đang khởi tạo Kokoro…';
- generate(text,voice,rate).then(data=>{
-  if(id===request){if(data.source!=='Kokoro'||data.voice!==voice)throw Error('Kết quả Kokoro không hợp lệ.');load(data)}
- }).catch(e=>{if(id===request)msg.textContent=$('mpstatus').textContent=String(e.message).slice(0,260)})
- .finally(()=>{$('make').disabled=false;$('cancel').hidden=true});
+ msg.textContent=$('mpstatus').textContent='Đang chuẩn bị giọng đọc…';
+ try{
+  const data=await generate(text,voice,rate);
+  if(id===request){
+   if(data.source!=='Kokoro'||data.voice!==voice)throw Error('Kết quả giọng đọc không hợp lệ.');
+   load(data);
+   if(forVideo){showTab(3);await exportLesson();}
+  }
+ }catch(e){if(id===request)msg.textContent=$('mpstatus').textContent=String(e.message).slice(0,260)}
+ finally{$('make').disabled=$('makeWithVideo').disabled=false;$('cancel').hidden=true}
+}
+$('make').onclick=()=>createLesson(false);
+$('makeWithVideo').onclick=()=>createLesson(true);
+let movieURL='',movieAbort=null,movieSequence=0;
+function clearMovie(){
+ ++movieSequence;movieAbort?.abort();movieAbort=null;
+ const v=$('filmPreview');v.pause();v.removeAttribute('src');v.load();v.hidden=true;
+ if(movieURL)URL.revokeObjectURL(movieURL);movieURL='';
+ $('filmDownload').removeAttribute('href');$('filmDownload').hidden=true;
+ $('filmEmpty').hidden=false;$('filmProgress').hidden=true;$('filmCancel').hidden=true;$('filmHelp').hidden=true;
+}
+function updateFilmLesson(voiceName){
+ clearMovie();$('filmStatus').textContent='';
+ $('film').value=lesson.text;$('filmName').textContent=voiceName+' · Bài đang luyện';
+ $('filmAudio').src=audio.src;$('filmAudio').hidden=false;$('prepare').disabled=false;
+}
+$('filmNew').onclick=()=>{
+ $('input').value=$('draft').value||$('input').value;showTab(2);
 };
+$('filmOpen').onclick=()=>$('filmFile').click();
+$('filmFile').onchange=()=>{
+ const f=$('filmFile').files[0];$('filmFile').value='';
+ if(f)run(async()=>{if(f.size>8000000)throw Error();return JSON.parse(await f.text())},3);
+};
+$('filmAudio').onplay=()=>{audio.pause();own.pause();$('filmPreview').pause()};
+$('filmPreview').onplay=()=>{$('filmAudio').pause();audio.pause();own.pause()};
+$('filmCancel').onclick=()=>movieAbort?.abort();
+const videoDefaults={English:'#000000',IPA:'#c05b83',Background:'#fff8e7',Frame:'#84c29b'};
+function selectedColors(){return Object.fromEntries(Object.keys(videoDefaults).map(key=>[key,$('video'+key).value]))}
+$('resetVideoColors').onclick=()=>{for(const [key,value] of Object.entries(videoDefaults))$('video'+key).value=value;$('colorNote').textContent='Đã về màu mặc định.'};
+for(const key of Object.keys(videoDefaults))$('video'+key).oninput=()=>{$('colorNote').textContent='Màu được áp dụng khi tạo video.'};
+async function exportLesson(){
+ if(!lesson||movieAbort)return;
+ clearMovie();const id=movieSequence;const ctrl=new AbortController();movieAbort=ctrl;
+ const source=lesson,palette=selectedColors();
+ $('filmStatus').textContent='Đang chuẩn bị video…';
+ $('filmProgress').value=0;$('filmProgress').hidden=false;$('filmCancel').hidden=false;$('prepare').disabled=true;
+ $('filmAudio').pause();audio.pause();own.pause();
+ let ac=null;
+ try{
+  const Context=window.AudioContext||window.webkitAudioContext;
+  if(!Context)throw Error('Thiết bị chưa hỗ trợ xử lý video.');
+  ac=new Context({sampleRate:48000});if(ac.state==='suspended')ac.resume().catch(()=>{});
+  if(!pending)resetWorker(); // Release the big voice model before video encoding on phones.
+  let pos=0;
+  const items=source.words.map(([w,a,b])=>{
+   const index=source.text.indexOf(w,pos);let suffix='';
+   if(index>=0){pos=index+w.length;suffix=source.text.slice(pos).match(/^[.,!?;:…]*/)[0];pos+=suffix.length}
+   const display=w+suffix;
+   return {a,b,cells:display.split(/\s+/).filter(Boolean).map(word=>({word,ipa:segmentIPA(word)||'—'}))};
+  });
+  const {createPracticeMP4}=await import('./mp4-export.js?v=1');
+  const notify=(x,label)=>{if(id===movieSequence){$('filmProgress').value=x;$('filmStatus').textContent=label}};
+  const blob=await createPracticeMP4(source.mp3,items,{ac,signal:ctrl.signal,notify,palette});
+  if(id!==movieSequence||ctrl.signal.aborted)return;
+  movieURL=URL.createObjectURL(blob);
+  $('filmPreview').src=movieURL;$('filmPreview').hidden=false;
+  $('filmDownload').href=movieURL;$('filmDownload').hidden=false;$('filmEmpty').hidden=true;
+  $('filmProgress').value=1;$('filmStatus').textContent='Video đã sẵn sàng!';
+ }catch(e){
+  if(id===movieSequence){
+   $('filmStatus').textContent=ctrl.signal.aborted?'Đã hủy tạo video.':(e?.userMessage||'Thiết bị chưa tạo được MP4. Hãy thử trình duyệt hoặc máy tính khác.');
+   if(!ctrl.signal.aborted&&!/Màu chữ khó đọc|Khung từ quá giống/.test($('filmStatus').textContent))$('filmHelp').hidden=false;
+  }
+ }finally{
+  ac?.close().catch(()=>{});
+  if(id===movieSequence){movieAbort=null;$('filmProgress').hidden=true;$('filmCancel').hidden=true;$('prepare').disabled=!lesson}
+ }
+}
 let rec,timer
 const record=$('record')
 function stop(){
@@ -147,7 +220,7 @@ record.onclick=async()=>{
  }catch{stream?.getTracks().forEach(t=>t.stop());$('mic').textContent='Kiểm tra HTTPS, quyền mic và MediaRecorder.'}
  finally{record.disabled=false}
 }
-window.addEventListener('pagehide',()=>{stop();resetWorker()})
+window.addEventListener('pagehide',()=>{stop();resetWorker();clearMovie()})
 
 
 

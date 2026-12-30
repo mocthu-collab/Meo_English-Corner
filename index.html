@@ -1,13 +1,14 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Góc luyện tiếng Anh ♡</title>
-<link rel="stylesheet" href="style.css?v=kokoro1">
+<title>Góc luyện nói tiếng Anh ♡</title>
+<script type="importmap">{"imports":{"mediabunny":"./video-m.js"}}</script>
+<link rel="stylesheet" href="style.css?v=mp4v1">
 <main>
-<header><img src="logo.webp" alt=""><div><strong>Góc luyện tiếng Anh ♡</strong><small>MÈO SPEAK • ENGLISH ONLINE</small></div><span>● &nbsp; Online</span></header>
+<header><img src="logo.webp" alt=""><div><strong>Góc luyện nói tiếng Anh ♡</strong></div><span>● &nbsp; Online</span></header>
 <nav aria-label="Chức năng"></nav>
 <section id="practice">
 <h1>Luyện nói theo giọng mẫu</h1>
 <p>Nghe một câu, đọc theo rồi nghe lại giọng mình.</p>
-<textarea id="draft" lang="en-US" spellcheck="false" aria-label="Nhập tiếng Anh" maxlength="1200" placeholder="Nhập tiếng Anh để xem IPA ngay…"></textarea><div class="row"><button id="newText">Tạo MP3</button><button id="detail">Xem IPA</button></div><div id="preview"></div><p>Mở bài JSON đã lưu hoặc tạo giọng mới bằng Kokoro chạy trực tiếp trên thiết bị.</p><div class="row"><label hidden id="rateBox">Tốc độ nghe<select id="speed"><option>0.6</option><option>0.8</option><option selected>1</option><option>1.2</option></select></label>
+<textarea id="draft" lang="en-US" spellcheck="false" aria-label="Nhập tiếng Anh" maxlength="1200" placeholder="Nhập tiếng Anh để xem IPA ngay…"></textarea><div class="row"><button id="newText">Tạo MP3</button><button id="detail">Xem IPA</button></div><div id="preview"></div><p>Mở bài đã lưu hoặc tạo giọng đọc mới.</p><div class="row"><label hidden id="rateBox">Tốc độ nghe<select id="speed"><option>0.6</option><option>0.8</option><option selected>1</option><option>1.2</option></select></label>
 <button id="open">↑ Mở bài</button><input hidden type="file" id="file" accept=".json"></div>
 <label><input type="checkbox" id="vietRead" checked> Gợi âm Việt gần đúng</label><p hidden id="oldMessage">Đoạn mới chưa có âm thanh. Trình phát bên dưới vẫn là bài trước.</p><article id="player" hidden><small id="source">BÀI ĐỌC</small><div id="words"></div>
 <div id="ipa"></div>
@@ -23,21 +24,21 @@
 <div class="row"><label>Hiển thị<select id="mode"><option>Theo từ</option><option>Theo câu</option><option>Chỉ IPA</option></select></label><button id="convert">Phiên âm</button><button id="current">Lấy bài đang nghe</button></div>
 <label><input type="checkbox" id="vietText" checked> Gợi âm Việt gần đúng</label>
 <p id="warn" role="status"></p><article id="result"></article><button id="txt">↓ Tải TXT</button></section>
-<section hidden><h1>Tạo MP3</h1><p>Kokoro chạy trên trình duyệt, không cần tài khoản, API key hay máy chủ xử lý lời đọc. Lần đầu tải model ~92 MB và dữ liệu chạy ~35 MB; lần sau trình duyệt có thể dùng bản lưu.</p>
+<section hidden><h1>Tạo MP3</h1><p>Lần đầu nên dùng Wi-Fi để tải giọng đọc.</p>
 <label>Giọng Mỹ<select id="voice"><option value="af_heart">Heart · Mỹ · Nữ</option><option value="am_michael">Michael · Mỹ · Nam</option></select></label>
 <textarea id="input" spellcheck="false" maxlength="1200" aria-label="Văn bản tiếng Anh"></textarea>
-<p>Văn bản và âm thanh được xử lý trên chính thiết bị. Lần đầu nên dùng Wi-Fi; máy cấu hình thấp có thể chậm hoặc không đủ bộ nhớ. Mốc sáng theo dự đoán của Kokoro, không phải chấm phát âm.</p>
-<label>Tốc độ tạo tệp<select id="rate"><option value="-30">70%</option><option value="-15">85%</option><option selected value="0">100%</option><option value="15">115%</option></select></label><button id="make">Tạo MP3</button> <button id="cancel" hidden>Hủy</button>
+<p>Không cần tài khoản. Văn bản và âm thanh ở trên thiết bị.</p>
+<label>Tốc độ đọc<select id="rate"><option value="-30">70%</option><option value="-15">85%</option><option selected value="0">100%</option><option value="15">115%</option></select></label><div class="row"><button id="make">Tạo MP3</button><button id="makeWithVideo">Tạo MP4 + IPA</button><button id="cancel" hidden>Hủy</button></div>
 
-<p id="mpstatus" role="status"></p><p>Khi thành công, vào Luyện nói để nghe và tải MP3. Nếu model bị xóa khỏi bộ nhớ trình duyệt, phải tải lại.</p></section>
-<section hidden><h1>Tạo MP4 + IPA</h1><article><small>BÀI ĐANG NGHE</small><h2 id="film">Mở bài có thời gian từng từ ở Luyện nói trước.</h2><button id="prepare" disabled>↓ Lưu dữ liệu video</button></article><p id="filmStatus"></p><h2>Xuất trên máy tính</h2><p>Đặt video.json cạnh render.py trong thư mục tools. Cài Python, Pillow và FFmpeg rồi chạy hai lệnh sau tại đó.</p><pre>python -m pip install Pillow
-python render.py video.json</pre><p>Video có tiếng, IPA và khung từ theo mốc bài. Pages chỉ chuẩn bị dữ liệu. Xem README để chọn phông chữ.</p></section>
+<p id="mpstatus" role="status"></p><p>Bài đã tạo có thể nghe và lưu trong Luyện nói.</p></section>
+<section hidden id="filmTab"><h1>Tạo MP4 + IPA</h1><p>Chữ tiếng Anh, IPA và khung xanh theo giọng đọc.</p>
+<article class="filmCard"><small>1. CHỌN GIỌNG ĐỌC</small><p id="filmName">Chưa có bài đọc.</p><div class="row"><button id="filmNew">Tạo giọng đọc</button><button id="filmOpen">↑ Mở bài đã lưu</button><input hidden type="file" id="filmFile" accept=".json,application/json"></div><audio id="filmAudio" controls hidden preload="metadata"></audio><p>Bài đã lưu trong app (.json) giữ được mốc đọc.</p></article>
+<article class="filmCard"><small>2. LỜI ĐỌC TRONG BÀI</small><textarea id="film" readonly aria-label="Lời đọc" placeholder="Tạo hoặc mở bài đọc trước…"></textarea><details id="videoColorOptions"><summary>Màu sắc (tùy chọn)</summary><div class="colorGrid"><label>Chữ tiếng Anh <input type="color" id="videoEnglish" value="#000000"></label><label>IPA <input type="color" id="videoIPA" value="#c05b83"></label><label>Nền <input type="color" id="videoBackground" value="#fff8e7"></label><label>Khung từ <input type="color" id="videoFrame" value="#84c29b"></label></div><button id="resetVideoColors">Màu mặc định</button><p id="colorNote" role="status"></p></details><div class="row"><button id="prepare" disabled>▶ Tạo MP4 + IPA</button><button id="filmCancel" hidden>Hủy</button></div><progress id="filmProgress" max="1" value="0" hidden></progress><p id="filmStatus" role="status" aria-live="polite"></p><details id="filmHelp" hidden><summary>Nếu thiết bị chưa hỗ trợ</summary><p>Lưu bài để mở trên thiết bị khác, hoặc tải dữ liệu video dùng với công cụ máy tính.</p><button id="filmData">↓ Lưu dữ liệu video</button></details></article>
+<article class="filmCard"><small>3. XEM VÀ TẢI VIDEO</small><p id="filmEmpty">Video sẽ xuất hiện ở đây.</p><video id="filmPreview" controls playsinline hidden preload="metadata"></video><div class="row"><a id="filmDownload" download="Meo-Speak-IPA.mp4" hidden>↓ Tải MP4 về thiết bị</a></div></article></section>
 <section hidden><h1>Từ điển Mỹ</h1><div class="row"><input id="query" spellcheck="false" placeholder="Ví dụ: record" aria-label="Từ cần tra"><button id="lookup">Tra từ</button></div><article id="entry"></article>
 <h2>Sửa cách đọc trên máy</h2><p>Nhập một từ ở trên rồi điền IPA. Lưu riêng trên trình duyệt này.</p>
 <input id="customIPA" placeholder="/IPA/" aria-label="IPA riêng"><input id="customVN" placeholder="Gợi âm Việt tùy chọn" aria-label="Gợi âm riêng">
 <button id="persist">Lưu cách đọc</button><button id="forget">Xóa sửa đổi của từ</button>
-<details><summary>Nhập từ điển TSV</summary><p>Nhóm, từ, IPA, nghĩa, cụm từ, gợi âm tùy chọn. Ngăn bằng tab. Chỉ giữ trong phiên, không tải lên.</p><input type="file" id="tsv" accept=".tsv,.txt"><button id="clearFile">Bỏ từ điển đã nhập</button></details><p id="feedback" role="status"></p></section>
-<section hidden><h1>Cách diễn đạt</h1><p>Chọn cách nói theo mục đích giao tiếp.</p><div id="phrases"></div></section>
-<section hidden><h1>Luyện B2</h1><p>Đọc tình huống, tự trả lời rồi mở gợi ý để so sánh.</p><div id="tasks"></div></section>
+<details><summary>Nhập từ điển cá nhân (tùy chọn)</summary><input type="file" id="tsv" accept=".tsv,.txt"><button id="clearFile">Bỏ từ điển đã nhập</button><details><summary>Định dạng từ điển</summary><p>Tệp TSV hoặc TXT có các cột: nhóm, từ, IPA, nghĩa, cụm từ, gợi âm tùy chọn. Ngăn bằng tab. Chỉ giữ trong phiên, không tải lên.</p></details></details><p id="feedback" role="status"></p></section>
 <footer><details><summary>Cách đọc ký hiệu</summary>Đọc liền cụm phụ âm, giữ âm cuối. Dấu chấm giữa tách nhóm âm. TH và ĐH đặt đầu lưỡi giữa hai răng, ĐH có rung. R Mỹ không rung lưỡi. SH, ZH và J gần âm trong she, vision và job. A-e là một nguyên âm mở giữa a và e. Không thêm thanh điệu. Từ nhiều cách đọc mặc định dùng mục đầu, tra Từ điển để đổi.</details></footer></main>
-<script src="seven.js?v=kokoro1"></script><script src="app.js?v=kokoro1"></script></html>
+<script src="seven.js?v=mp4v1"></script><script src="app.js?v=mp4v1"></script></html>

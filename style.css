@@ -34,7 +34,7 @@ audio{width:100%;margin:12px 0 4px;accent-color:#24583f}
 header span{color:#256744}
 #record,#make,#sentence{background:linear-gradient(130deg,#cd386c,#a41e52)}
 #source{letter-spacing:1px}
-#words button.active{border-color:#008455;background:#defff0}
+#words button.active{border-color:#84c29b;background:#e7f5ea}
 select{height:46px;padding:0 6px;line-height:normal} label:first-child{min-width:158px} label:nth-child(2){min-width:84px} article p{margin-top:9px} summary::before{content:"＋  "} details[open] summary::before{content:"−  "} summary{list-style:none} #words button{min-height:54px}
 select{appearance:none;-webkit-appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1L6 6L11 1%27 fill=%27none%27 stroke=%27%23992b52%27 stroke-width=%272%27/%3E%3C/svg%3E") right 8px center no-repeat;padding:0 20px 0 7px;font:16px/44px Arial,sans-serif}
 main{width:min(1040px,96%)}header{border:none}nav{display:flex;background:#ffedf3;overflow:auto;padding:5px 2%;gap:3px}nav button{flex:auto;white-space:nowrap;background:transparent;border:none;padding:8px;font-size:14px;color:#734052}
@@ -57,3 +57,19 @@ nav button:hover{background:#ffdae9}nav button:last-child{grid-column:auto}@medi
 section:nth-of-type(3) label{display:block;margin:12px 0}#url,#key{display:block;width:100%;font-size:16px}
 
 #cancel{background:#fff;color:#8f2850;border:1px solid #efb8cb}#practice #source{display:block;white-space:normal}footer a{color:#8f2850}
+
+#filmTab .filmCard{margin:12px 0;padding:16px}
+#filmTab small{letter-spacing:.3px;font-size:13px}
+#filmTab audio,#filmPreview{width:100%;margin:12px 0 4px;display:block}
+#filmTab audio[hidden],#filmPreview[hidden],#filmDownload[hidden],#filmProgress[hidden],#filmHelp[hidden],#filmCancel[hidden]{display:none}
+#film{width:100%;height:130px;margin:9px 0;background:#fffafb;resize:vertical;font-size:17px}
+#prepare,#makeWithVideo,#filmDownload{background:#bd345e;color:white}
+#filmProgress{width:100%;height:12px;accent-color:#b82955;margin:10px 0}
+#filmCancel{background:white;color:#94284f}
+#filmName{font-weight:600}
+#filmDownload{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+#filmTab #filmPreview{max-height:70vh;background:#ffe2ed;border-radius:12px}
+#filmTab .row{align-items:center}
+@media(max-width:650px){nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{grid-column:span 2}nav button:nth-child(4),nav button:last-child{grid-column:span 3}#filmTab .filmCard{padding:10px}header strong{letter-spacing:-.3px}header span{padding:5px 8px;white-space:nowrap}header img{width:62px}#filmDownload{width:100%}}
+
+#videoColorOptions .colorGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#videoColorOptions label{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}#videoColorOptions input[type=color]{height:38px;min-height:38px;width:42px;padding:3px;margin:0}#colorNote{font-size:13px;color:#8f2850}
