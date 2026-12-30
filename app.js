@@ -47,7 +47,7 @@ function load(data){
  $('save').href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
  audio.defaultPlaybackRate=audio.playbackRate=+$('speed').value
  words=list;ends=[];$('words').replaceChildren()
- let pos=0
+ let pos=0,sentenceRow=null;
  buttons=words.map(([w],i)=>{
  const btn=document.createElement('button')
  const index=text.indexOf(w,pos)
@@ -58,9 +58,10 @@ function load(data){
  pos+=suffix.length
  }
  ends.push(/[.!?…]/.test(w+suffix))
- btn.textContent=w+suffix
+ btn.dataset.spelling=w+suffix
  annotateSegment(btn,w);btn.onclick=()=>play(i,i)
- $('words').append(btn,' ')
+ if(!sentenceRow||ends[i-1]){sentenceRow=put($('words'),'div','','speech-sentence')}
+ sentenceRow.append(btn,' ')
  return btn
  })
  $('input').value=text
@@ -75,7 +76,7 @@ async function run(fn,tab=0){
  const id=++request
  msg.textContent=$('mpstatus').textContent='Đang tải …'
  try{const data=await fn();if(id===request){load(data);if(tab!==0)showTab(tab)}}
- catch(e){if(id===request){msg.textContent=$('mpstatus').textContent='Không mở được bài đã lưu. Hãy chọn đúng tệp JSON của app.';if(tab===3)$('filmStatus').textContent=msg.textContent}}
+ catch(e){if(id===request){msg.textContent=$('mpstatus').textContent='Không mở được bài đã lưu. Hãy chọn đúng tệp JSON của app.';if(tab===2)$('filmStatus').textContent=msg.textContent}}
 }
 
 $('open').onclick=()=>$('file').click()
@@ -115,7 +116,7 @@ async function createLesson(forVideo=false){
   if(id===request){
    if(data.source!=='Kokoro'||data.voice!==voice)throw Error('Kết quả giọng đọc không hợp lệ.');
    load(data);
-   if(forVideo){showTab(3);await exportLesson();}
+   if(forVideo){showTab(2);await exportLesson();}
   }
  }catch(e){if(id===request)msg.textContent=$('mpstatus').textContent=String(e.message).slice(0,260)}
  finally{$('make').disabled=$('makeWithVideo').disabled=false;$('cancel').hidden=true}
@@ -136,12 +137,12 @@ function updateFilmLesson(voiceName){
  $('filmAudio').src=audio.src;$('filmAudio').hidden=false;$('prepare').disabled=false;
 }
 $('filmNew').onclick=()=>{
- $('input').value=$('draft').value||$('input').value;showTab(2);
+ $('input').value=$('draft').value||$('input').value;showTab(1);
 };
 $('filmOpen').onclick=()=>$('filmFile').click();
 $('filmFile').onchange=()=>{
  const f=$('filmFile').files[0];$('filmFile').value='';
- if(f)run(async()=>{if(f.size>8000000)throw Error();return JSON.parse(await f.text())},3);
+ if(f)run(async()=>{if(f.size>8000000)throw Error();return JSON.parse(await f.text())},2);
 };
 $('filmAudio').onplay=()=>{audio.pause();own.pause();$('filmPreview').pause()};
 $('filmPreview').onplay=()=>{$('filmAudio').pause();audio.pause();own.pause()};
