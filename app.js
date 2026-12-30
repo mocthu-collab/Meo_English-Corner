@@ -1,19 +1,6 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const audio=$('model'), own=$('own'), msg=$('msg')
-const parts=new Map()
-async function annotate(btn,w){
- const k=w.toLowerCase().replaceAll('’',"'").replace(/[^a-z']+$/,'')
- const note=document.createElement('span')
- btn.append(note)
- note.textContent='—'
- if(!/^[a-z]/.test(k))return
- try{
- if(!parts.has(k[0]))parts.set(k[0],fetch('./ipa/'+k[0]+'.json').then(r=>r.json()))
- const dict=await parts.get(k[0])
- if(Object.hasOwn(dict,k))note.textContent='/'+dict[k]+'/'
- }catch{}
-}
 let words=[],buttons=[],ends=[],limit=Infinity,frame,selected=-1,request=0
 function sync(){
  const t=audio.currentTime
@@ -27,11 +14,11 @@ function sync(){
  if(t>=limit&&!audio.paused){limit=Infinity;audio.pause()}
 }
 function tick(){cancelAnimationFrame(frame);sync();if(!audio.paused)frame=requestAnimationFrame(tick)}
-audio.onplay=()=>{quietSpeech();own.pause();tick()}
+audio.onplay=()=>{own.pause();tick()}
 audio.ontimeupdate=audio.onseeked=audio.onpause=sync
 audio.onpointerdown=()=>limit=Infinity
 audio.onkeydown=()=>limit=Infinity
-own.onplay=()=>{quietSpeech();audio.pause()}
+own.onplay=()=>{audio.pause()}
 $('speed').onchange=()=>audio.playbackRate=Number($('speed').value)
 function play(i,j){
  limit=words[j][2]
@@ -48,6 +35,7 @@ $('sentence').onclick=()=>{
  play(a,b)
 }
 function load(data){
+ if(!['Guy','Jenny','af_heart','am_michael'].includes(data.voice))throw Error()
  const {words:list,text,voice,mp3}=data
  if(typeof text!=='string'||text.length>1200||!Array.isArray(list)||!list.length||list.length>2000||
  !list.every(([w,a,b],i)=>typeof w==='string'&&w.length&&Number.isFinite(a)&&Number.isFinite(b)&&a>=0&&b>a&&(!i||a>=list[i-1][1])))throw Error()
@@ -71,40 +59,62 @@ function load(data){
  }
  ends.push(/[.!?…]/.test(w+suffix))
  btn.textContent=w+suffix
- annotate(btn,w);btn.onclick=()=>play(i,i)
+ annotateSegment(btn,w);btn.onclick=()=>play(i,i)
  $('words').append(btn,' ')
  return btn
  })
  $('input').value=text
- if(['Jenny','Guy'].includes(voice))$('voice').value=voice
- $('source').textContent=voice==='eSpeak NG'?'MẪU • ESPEAK NG • GHÉP TỪ, KHÔNG PHẢI EDGE':'EDGE-TTS · '+voice+' · WORDBOUNDARY'
- msg.textContent='';$('edit').open=false
+ if(['af_heart','am_michael'].includes(voice))$('voice').value=voice
+ const kokoro=data.source==='Kokoro'
+ const name=({af_heart:'Heart',am_michael:'Michael'})[voice]||voice
+ $('source').textContent=(kokoro?'Kokoro · trên thiết bị':data.source==='Azure Speech'?'Azure Speech':'Edge-TTS')+' · '+name
+ $('timingNote').textContent=kokoro?(data.timing==='estimated-mixed'?'Mốc dự đoán theo từ/cụm; một số đoạn chỉ theo cụm':'Mốc theo từ dự đoán từ thời lượng âm vị của Kokoro'):'Chạm từ để nghe lại'
+ msg.textContent='';lesson=data;$('oldMessage').hidden=true; $('draft').value=text;$('preview').replaceChildren();$('player').hidden=$('rateBox').hidden=$('prepare').disabled=false; $('film').textContent=text; $('mpstatus').textContent=''; showTab(0)
 }
 async function run(fn){
  const id=++request
- msg.textContent='Đang tải …'
+ msg.textContent=$('mpstatus').textContent='Đang tải …'
  try{const data=await fn();if(id===request)load(data)}
- catch(e){if(id===request)msg.textContent=e.message.startsWith('HTTP')?e.message:'Kiểm tra tệp hoặc cấu hình máy chủ. Có thể nghe bằng trình duyệt.'}
+ catch(e){if(id===request)msg.textContent=$('mpstatus').textContent=/^(HTTP|Cần|URL|Máy chủ)/.test(e.message)?e.message:'Kiểm tra tệp JSON hoặc URL, mạng và cấu hình máy chủ.'}
 }
-$('demo').onclick=()=>run(async()=> (await fetch('./demo.json')).json())
+
 $('open').onclick=()=>$('file').click()
 $('file').onchange=()=>{
  const f=$('file').files[0];$('file').value=''
  if(f)run(async()=>{if(f.size>8000000)throw Error();return JSON.parse(await f.text())})
 }
-if(location.origin==='http://127.0.0.1:8791')$('url').value=location.origin+'/tts'
-$('make').onclick=()=>run(async()=>{
- const url=new URL($('url').value)
- const headers={'Content-Type':'application/json'}
- if(url.origin!==location.origin){
- if(url.protocol!=='https:'||!$('key').value)throw Error()
- }
- if($('key').value)headers.Authorization='Bearer '+$('key').value
- const res=await fetch(url,{method:'POST',headers,redirect:'error',credentials:'omit',
- body:JSON.stringify({voice:$('voice').value,text:$('input').value,rate:0})})
- if(!res.ok)throw Error('HTTP '+res.status+' · Kiểm tra khóa, hạn mức hoặc dịch vụ.')
- return res.json()
-})
+let worker=null,pending=null;
+function resetWorker(){worker?.terminate();worker=null;}
+function generate(text,voice,rate){
+ return new Promise((resolve,reject)=>{
+  if(!worker){
+   worker=new Worker('./kokoro-worker.js?v=1',{type:'module'});
+   worker.onerror=()=>{const p=pending;pending=null;resetWorker();p?.reject(Error('Thiết bị chưa chạy được Kokoro. Thử trình duyệt khác hoặc máy tính.'))};
+   worker.onmessage=e=>{
+    const d=e.data;
+    if(d.type==='progress'){msg.textContent=$('mpstatus').textContent=d.message;return}
+    const p=pending;pending=null;
+    if(d.type==='result')p?.resolve(d.data);
+    else if(d.type==='error')p?.reject(Error(d.message));
+   };
+  }
+  pending={resolve,reject};
+  worker.postMessage({text,voice,rate});
+ });
+}
+$('cancel').onclick=()=>{const p=pending;pending=null;resetWorker();p?.reject(Error('Đã hủy tạo âm thanh.'))};
+$('make').onclick=()=>{
+ const text=$('input').value;
+ if(!text.trim()){msg.textContent=$('mpstatus').textContent='Cần nhập văn bản tiếng Anh.';return}
+ const voice=$('voice').value,rate=+$('rate').value;
+ $('make').disabled=true;$('cancel').hidden=false;
+ const id=++request;
+ msg.textContent=$('mpstatus').textContent='Đang khởi tạo Kokoro…';
+ generate(text,voice,rate).then(data=>{
+  if(id===request){if(data.source!=='Kokoro'||data.voice!==voice)throw Error('Kết quả Kokoro không hợp lệ.');load(data)}
+ }).catch(e=>{if(id===request)msg.textContent=$('mpstatus').textContent=String(e.message).slice(0,260)})
+ .finally(()=>{$('make').disabled=false;$('cancel').hidden=true});
+};
 let rec,timer
 const record=$('record')
 function stop(){
@@ -119,7 +129,7 @@ record.onclick=async()=>{
  record.disabled=true
  try{
  audio.pause();own.pause()
- quietSpeech();stream=await navigator.mediaDevices.getUserMedia({audio:true})
+ stream=await navigator.mediaDevices.getUserMedia({audio:true})
  const mimeType=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported?.(x))
  rec=new MediaRecorder(stream,mimeType?{mimeType}:undefined)
  const chunks=[],r=rec
@@ -137,19 +147,8 @@ record.onclick=async()=>{
  }catch{stream?.getTracks().forEach(t=>t.stop());$('mic').textContent='Kiểm tra HTTPS, quyền mic và MediaRecorder.'}
  finally{record.disabled=false}
 }
-window.addEventListener('pagehide',stop)
-$('demo').click()
+window.addEventListener('pagehide',()=>{stop();resetWorker()})
 
-function quietSpeech(){window.speechSynthesis?.cancel()}
-$('quiet').onclick=quietSpeech
-$('speak').onclick=()=>{
- const synth=window.speechSynthesis
- if(!synth){msg.textContent='Thiết bị chưa hỗ trợ đọc văn bản.';return}
- audio.pause();own.pause();quietSpeech()
- const u=new SpeechSynthesisUtterance($('input').value)
- u.lang='en-US';u.rate=+$('speed').value
- const v=synth.getVoices().find(v=>/^en[-_]US/i.test(v.lang))
- if(v)u.voice=v
- u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))msg.textContent='Không đọc được. Kiểm tra giọng tiếng Anh trên máy.'}
- synth.speak(u)
-}
+
+
+initSeven()

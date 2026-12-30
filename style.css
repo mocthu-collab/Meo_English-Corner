@@ -37,3 +37,23 @@ header span{color:#256744}
 #words button.active{border-color:#008455;background:#defff0}
 select{height:46px;padding:0 6px;line-height:normal} label:first-child{min-width:158px} label:nth-child(2){min-width:84px} article p{margin-top:9px} summary::before{content:"＋  "} details[open] summary::before{content:"−  "} summary{list-style:none} #words button{min-height:54px}
 select{appearance:none;-webkit-appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1L6 6L11 1%27 fill=%27none%27 stroke=%27%23992b52%27 stroke-width=%272%27/%3E%3C/svg%3E") right 8px center no-repeat;padding:0 20px 0 7px;font:16px/44px Arial,sans-serif}
+main{width:min(1040px,96%)}header{border:none}nav{display:flex;background:#ffedf3;overflow:auto;padding:5px 2%;gap:3px}nav button{flex:auto;white-space:nowrap;background:transparent;border:none;padding:8px;font-size:14px;color:#734052}
+nav button[aria-current=true]{background:white;color:#ac174d;box-shadow:0 2px 6px #99224416}
+footer{padding:12px 5%;font-size:13px;color:#805267;border-top:1px solid #f8dce7}
+#newText,#convert,#lookup,#prepare,#persist{background:#ba2a5c;color:white}
+article,section,pre{overflow-wrap:anywhere;white-space:normal}
+pre,#entry,#result{white-space:pre-wrap}
+#preview,#result{line-height:1.7;margin:12px 0}
+.unit{display:inline-flex;vertical-align:top;flex-direction:column;align-items:center;font-weight:600;margin:3px 4px;max-width:100%}
+.unit span{font-size:15px;font-weight:400;color:#9c2756}
+.unit i,#words button i{display:block;font:14px/1.6 system-ui;color:#386758}
+input[type=checkbox]{min-height:0;accent-color:#af284c;width:18px;height:18px;vertical-align:middle}
+#draft{font-size:17px;height:94px}p{margin:6px 0}h2{margin:12px 0 5px}button:disabled{opacity:.5}
+#words button{vertical-align:top}#words button i{margin-bottom:3px}
+#practice.hidevn i{display:none}#warn,#mpstatus,#feedback{color:#a21e4a}
+@media(max-width:650px){nav{display:grid;grid-template-columns:repeat(3,1fr);padding:5px}nav button{white-space:normal;font-size:13px;padding:3px 1px}nav button:last-child{grid-column:2/4}h1{font-size:21px}section{padding:13px}#practice .row{margin:6px 0}header{gap:9px}}
+nav button:hover{background:#ffdae9}nav button:last-child{grid-column:auto}@media(max-width:650px){nav button:last-child{grid-column:1/-1}}
+
+section:nth-of-type(3) label{display:block;margin:12px 0}#url,#key{display:block;width:100%;font-size:16px}
+
+#cancel{background:#fff;color:#8f2850;border:1px solid #efb8cb}#practice #source{display:block;white-space:normal}footer a{color:#8f2850}
